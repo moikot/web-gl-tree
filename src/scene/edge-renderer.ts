@@ -9,6 +9,8 @@ const SIDE:   [number, number, number, number] = [-1, 1, 1, -1];
 export class EdgeRenderer {
   private readonly mat: THREE.ShaderMaterial;
   private readonly mesh: THREE.Mesh;
+  private readonly alphaAttr: THREE.BufferAttribute;
+  private readonly segmentCount: number;
 
   constructor(scene: THREE.Scene, data: SceneData) {
     const segments = NODES.filter(n => n.parent);
@@ -20,7 +22,9 @@ export class EdgeRenderer {
     const eEnd   = new Float32Array(EV * 3);
     const eIsEnd = new Float32Array(EV);
     const eSide  = new Float32Array(EV);
+    const eAlpha = new Float32Array(EV).fill(0.7);
     const eIdx   = new Uint32Array(ES * 6);
+    this.segmentCount = ES;
 
     for (let i = 0; i < ES; i++) {
       const n = segments[i];
@@ -38,11 +42,13 @@ export class EdgeRenderer {
     }
 
     const geo = new THREE.BufferGeometry();
+    this.alphaAttr = new THREE.BufferAttribute(eAlpha, 1);
     geo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
     geo.setAttribute('aStart',   new THREE.BufferAttribute(eStart, 3));
     geo.setAttribute('aEnd',     new THREE.BufferAttribute(eEnd, 3));
     geo.setAttribute('aIsEnd',   new THREE.BufferAttribute(eIsEnd, 1));
     geo.setAttribute('aSide',    new THREE.BufferAttribute(eSide, 1));
+    geo.setAttribute('aAlpha',   this.alphaAttr);
     geo.setIndex(new THREE.BufferAttribute(eIdx, 1));
 
     this.mat = new THREE.ShaderMaterial({
@@ -52,7 +58,6 @@ export class EdgeRenderer {
         uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
         uHalfWidth:  { value: 0.06 },
         uColor:      { value: new THREE.Color(0x4a6a8a) },
-        uOpacity:    { value: 0.7 },
       },
       transparent: true,
       depthWrite:  false,
@@ -63,6 +68,15 @@ export class EdgeRenderer {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
     scene.add(this.mesh);
+  }
+
+  setAlphas(perSegment: Float32Array): void {
+    const arr = this.alphaAttr.array as Float32Array;
+    for (let i = 0; i < this.segmentCount; i++) {
+      const a = perSegment[i];
+      arr[i * 4] = a; arr[i * 4 + 1] = a; arr[i * 4 + 2] = a; arr[i * 4 + 3] = a;
+    }
+    this.alphaAttr.needsUpdate = true;
   }
 
   onResize(): void {

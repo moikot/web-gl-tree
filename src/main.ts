@@ -16,8 +16,8 @@ const edgeRend  = new EdgeRenderer(viewer.scene, data);
 const selection = new Selection();
 
 function applyAlphas(): void {
-  const alphas = selection.getAlphas(data);
-  nodeRend.setAlphas(alphas);
+  nodeRend.setAlphas(selection.getAlphas(data));
+  edgeRend.setAlphas(selection.getEdgeAlphas());
   const sel = selection.selectedId ? NODES.find(n => n.id === selection.selectedId) ?? null : null;
   infoEl.textContent = sel
     ? `Selected: ${sel.name}\nClick again or click background to deselect`
@@ -29,8 +29,7 @@ canvas.addEventListener('mousedown', e => { downX = e.clientX; downY = e.clientY
 canvas.addEventListener('click', e => {
   const dx = e.clientX - downX, dy = e.clientY - downY;
   if (dx * dx + dy * dy > 25) return;
-  const alphas = selection.getAlphas(data);
-  const hit = pick(e, viewer.camera, data, alphas);
+  const hit = pick(e, viewer.camera, data, selection.getAlphas(data));
   selection.toggle(hit);
   applyAlphas();
 });

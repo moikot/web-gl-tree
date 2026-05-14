@@ -3,11 +3,13 @@ export const VERT = /* glsl */`
   attribute vec3  aEnd;
   attribute float aIsEnd;
   attribute float aSide;
+  attribute float aAlpha;
 
   varying float vU;
   varying float vV;
   varying float vSegLen;
   varying float vHalfW;
+  varying float vAlpha;
 
   uniform vec2  uResolution;
   uniform float uHalfWidth;
@@ -41,6 +43,7 @@ export const VERT = /* glsl */`
     vV      = aSide * halfW;
     vSegLen = len;
     vHalfW  = halfW;
+    vAlpha  = aAlpha;
   }
 `;
 
@@ -49,16 +52,17 @@ export const FRAG = /* glsl */`
   varying float vV;
   varying float vSegLen;
   varying float vHalfW;
+  varying float vAlpha;
 
-  uniform vec3  uColor;
-  uniform float uOpacity;
+  uniform vec3 uColor;
 
   void main() {
+    if (vAlpha <= 0.0) discard;
     float cu = clamp(vU, 0.0, vSegLen);
     float d  = length(vec2(vU - cu, vV));
     float a  = 1.0 - smoothstep(max(vHalfW - 1.0, 0.0), vHalfW, d);
     if (a <= 0.0) discard;
-    gl_FragColor = vec4(uColor, uOpacity * a);
+    gl_FragColor = vec4(uColor, vAlpha * a);
     #include <colorspace_fragment>
   }
 `;
