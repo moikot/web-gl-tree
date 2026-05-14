@@ -5,11 +5,12 @@ import { SceneData } from '../layout.js';
 
 export class NodeRenderer {
   private readonly geo: THREE.BufferGeometry;
-  private readonly alphaAttr: THREE.BufferAttribute;
-  private readonly ghostMesh: THREE.Points;
+  private readonly alphaAttr:   THREE.BufferAttribute;
+  private readonly focusedAttr: THREE.BufferAttribute;
+  private readonly ghostMesh:   THREE.Points;
   private readonly focusedMesh: THREE.Points;
 
-  constructor(scene: THREE.Scene, data: SceneData) {
+  constructor(scene: THREE.Scene, data: SceneData, projA: number, projB: number) {
     const N = NODES.length;
 
     const posArr = new Float32Array(N * 3);
@@ -17,6 +18,7 @@ export class NodeRenderer {
     const sizArr = new Float32Array(N);
     const fldArr = new Float32Array(N);
     const alpArr = new Float32Array(N).fill(1.0);
+    const focArr = new Float32Array(N).fill(1.0);
 
     for (const n of NODES) {
       const i = data.index.get(n.id)!;
@@ -32,19 +34,24 @@ export class NodeRenderer {
     this.geo.setAttribute('aColor',    new THREE.BufferAttribute(colArr, 3));
     this.geo.setAttribute('aSize',     new THREE.BufferAttribute(sizArr, 1));
     this.geo.setAttribute('aIsFolder', new THREE.BufferAttribute(fldArr, 1));
-    this.alphaAttr = new THREE.BufferAttribute(alpArr, 1);
-    this.geo.setAttribute('aAlpha', this.alphaAttr);
+    this.alphaAttr   = new THREE.BufferAttribute(alpArr, 1);
+    this.focusedAttr = new THREE.BufferAttribute(focArr, 1);
+    this.geo.setAttribute('aAlpha',   this.alphaAttr);
+    this.geo.setAttribute('aFocused', this.focusedAttr);
 
-    this.ghostMesh = new THREE.Points(this.geo, this.makeMat(0, false, false));
+    this.ghostMesh   = new THREE.Points(this.geo, this.makeMat(0, false, false, projA, projB));
     this.ghostMesh.renderOrder = 0;
     scene.add(this.ghostMesh);
 
-    this.focusedMesh = new THREE.Points(this.geo, this.makeMat(1, true, true));
+    this.focusedMesh = new THREE.Points(this.geo, this.makeMat(1, true, true, projA, projB));
     this.focusedMesh.renderOrder = 1;
     scene.add(this.focusedMesh);
   }
 
-  private makeMat(pass: number, depthWrite: boolean, depthTest: boolean): THREE.ShaderMaterial {
+  private makeMat(
+    pass: number, depthWrite: boolean, depthTest: boolean,
+    projA: number, projB: number,
+  ): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
       vertexShader:   VERT,
       fragmentShader: FRAG,
@@ -52,6 +59,8 @@ export class NodeRenderer {
         uPixelRatio: { value: devicePixelRatio },
         uViewportH:  { value: window.innerHeight },
         uPass:       { value: pass },
+        uProjA:      { value: projA },
+        uProjB:      { value: projB },
       },
       transparent: true,
       depthWrite,
@@ -62,6 +71,13 @@ export class NodeRenderer {
   setAlphas(alphas: Float32Array): void {
     (this.alphaAttr.array as Float32Array).set(alphas);
     this.alphaAttr.needsUpdate = true;
+  }
+
+  // Called instantly on selection change (before animation begins) so pass
+  // membership is always correct regardless of animated alpha values.
+  setFocused(focused: Float32Array): void {
+    (this.focusedAttr.array as Float32Array).set(focused);
+    this.focusedAttr.needsUpdate = true;
   }
 
   onResize(): void {

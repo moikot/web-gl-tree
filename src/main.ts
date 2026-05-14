@@ -10,9 +10,12 @@ import { pick } from './interaction/picker.js';
 const canvas  = document.getElementById('canvas') as HTMLCanvasElement;
 const infoEl  = document.getElementById('info')!;
 
-const data      = buildSceneData();
-const viewer    = new Viewer(canvas);
-const nodeRend  = new NodeRenderer(viewer.scene, data);
+const data   = buildSceneData();
+const viewer = new Viewer(canvas);
+
+// projectionMatrix[2][2] and [3][2] — constants for near=0.5, far=500
+const proj   = viewer.camera.projectionMatrix.elements;
+const nodeRend  = new NodeRenderer(viewer.scene, data, proj[10], proj[14]);
 const edgeRend  = new EdgeRenderer(viewer.scene, data);
 const selection = new Selection();
 const animator  = new AlphaAnimator(
@@ -21,7 +24,16 @@ const animator  = new AlphaAnimator(
 );
 
 function scheduleAlphas(): void {
-  animator.setTargets(selection.getAlphas(data), selection.getEdgeAlphas());
+  const nodeAlphas = selection.getAlphas(data);
+
+  // Focused flag is set instantly so pass membership is correct even while
+  // the animated alpha is mid-transition.
+  const focused = new Float32Array(NODES.length);
+  for (let i = 0; i < focused.length; i++) focused[i] = nodeAlphas[i] >= 1.0 ? 1.0 : 0.0;
+  nodeRend.setFocused(focused);
+
+  animator.setTargets(nodeAlphas, selection.getEdgeAlphas());
+
   const sel = selection.selectedId ? NODES.find(n => n.id === selection.selectedId) ?? null : null;
   infoEl.textContent = sel
     ? `Selected: ${sel.name}\nClick again or click background to deselect`
