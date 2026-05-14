@@ -4,6 +4,7 @@ import { Viewer } from './scene/viewer.js';
 import { NodeRenderer } from './scene/node-renderer.js';
 import { EdgeRenderer } from './scene/edge-renderer.js';
 import { Selection } from './interaction/selection.js';
+import { AlphaAnimator } from './interaction/animator.js';
 import { pick } from './interaction/picker.js';
 
 const canvas  = document.getElementById('canvas') as HTMLCanvasElement;
@@ -14,10 +15,13 @@ const viewer    = new Viewer(canvas);
 const nodeRend  = new NodeRenderer(viewer.scene, data);
 const edgeRend  = new EdgeRenderer(viewer.scene, data);
 const selection = new Selection();
+const animator  = new AlphaAnimator(
+  NODES.length,
+  NODES.filter(n => n.parent !== null).length,
+);
 
-function applyAlphas(): void {
-  nodeRend.setAlphas(selection.getAlphas(data));
-  edgeRend.setAlphas(selection.getEdgeAlphas());
+function scheduleAlphas(): void {
+  animator.setTargets(selection.getAlphas(data), selection.getEdgeAlphas());
   const sel = selection.selectedId ? NODES.find(n => n.id === selection.selectedId) ?? null : null;
   infoEl.textContent = sel
     ? `Selected: ${sel.name}\nClick again or click background to deselect`
@@ -31,7 +35,7 @@ canvas.addEventListener('click', e => {
   if (dx * dx + dy * dy > 25) return;
   const hit = pick(e, viewer.camera, data, selection.getAlphas(data));
   selection.toggle(hit);
-  applyAlphas();
+  scheduleAlphas();
 });
 
 window.addEventListener('resize', () => {
@@ -40,9 +44,18 @@ window.addEventListener('resize', () => {
   edgeRend.onResize();
 });
 
-applyAlphas();
+scheduleAlphas();
 
+let prevTime = performance.now();
 (function loop(): void {
   requestAnimationFrame(loop);
+  const now = performance.now();
+  const dt  = Math.min((now - prevTime) / 1000, 0.1);
+  prevTime  = now;
+  const { node, edge, changed } = animator.tick(dt);
+  if (changed) {
+    nodeRend.setAlphas(node);
+    edgeRend.setAlphas(edge);
+  }
   viewer.render();
 })();
