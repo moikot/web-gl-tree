@@ -17,23 +17,29 @@ export class EdgeRenderer {
     const ES = segments.length;
     const EV = ES * 4;
 
-    const ePos   = new Float32Array(EV * 3);
-    const eStart = new Float32Array(EV * 3);
-    const eEnd   = new Float32Array(EV * 3);
-    const eIsEnd = new Float32Array(EV);
-    const eSide  = new Float32Array(EV);
-    const eAlpha = new Float32Array(EV).fill(0.7);
-    const eIdx   = new Uint32Array(ES * 6);
+    const ePos         = new Float32Array(EV * 3);
+    const eStart       = new Float32Array(EV * 3);
+    const eEnd         = new Float32Array(EV * 3);
+    const eStartRadius = new Float32Array(EV);
+    const eEndRadius   = new Float32Array(EV);
+    const eIsEnd       = new Float32Array(EV);
+    const eSide        = new Float32Array(EV);
+    const eAlpha       = new Float32Array(EV).fill(0.7);
+    const eIdx         = new Uint32Array(ES * 6);
     this.segmentCount = ES;
 
     for (let i = 0; i < ES; i++) {
       const n = segments[i];
       const a = data.positions.get(n.parent!)!;
       const b = data.positions.get(n.id)!;
+      const rA = data.sizes[data.index.get(n.parent!)!];
+      const rB = data.sizes[data.index.get(n.id)!];
       for (let j = 0; j < 4; j++) {
         const v = i * 4 + j;
         eStart.set([a.x, a.y, a.z], v * 3);
         eEnd.set([b.x, b.y, b.z], v * 3);
+        eStartRadius[v] = rA;
+        eEndRadius[v]   = rB;
         eIsEnd[v] = IS_END[j];
         eSide[v]  = SIDE[j];
       }
@@ -43,11 +49,13 @@ export class EdgeRenderer {
 
     const geo = new THREE.BufferGeometry();
     this.alphaAttr = new THREE.BufferAttribute(eAlpha, 1);
-    geo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
-    geo.setAttribute('aStart',   new THREE.BufferAttribute(eStart, 3));
-    geo.setAttribute('aEnd',     new THREE.BufferAttribute(eEnd, 3));
-    geo.setAttribute('aIsEnd',   new THREE.BufferAttribute(eIsEnd, 1));
-    geo.setAttribute('aSide',    new THREE.BufferAttribute(eSide, 1));
+    geo.setAttribute('position',     new THREE.BufferAttribute(ePos, 3));
+    geo.setAttribute('aStart',       new THREE.BufferAttribute(eStart, 3));
+    geo.setAttribute('aEnd',         new THREE.BufferAttribute(eEnd, 3));
+    geo.setAttribute('aStartRadius', new THREE.BufferAttribute(eStartRadius, 1));
+    geo.setAttribute('aEndRadius',   new THREE.BufferAttribute(eEndRadius, 1));
+    geo.setAttribute('aIsEnd',       new THREE.BufferAttribute(eIsEnd, 1));
+    geo.setAttribute('aSide',        new THREE.BufferAttribute(eSide, 1));
     geo.setAttribute('aAlpha',   this.alphaAttr);
     geo.setIndex(new THREE.BufferAttribute(eIdx, 1));
 
