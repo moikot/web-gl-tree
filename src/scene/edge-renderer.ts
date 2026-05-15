@@ -28,12 +28,14 @@ export class EdgeRenderer {
     const eIdx         = new Uint32Array(ES * 6);
     this.segmentCount = ES;
 
+    const isFile = new Map(NODES.map(n => [n.id, n.isFile]));
+
     for (let i = 0; i < ES; i++) {
       const n = segments[i];
       const a = data.positions.get(n.parent!)!;
       const b = data.positions.get(n.id)!;
-      const rA = data.sizes[data.index.get(n.parent!)!];
-      const rB = data.sizes[data.index.get(n.id)!];
+      const rA = isFile.get(n.parent!) ? data.sizes[data.index.get(n.parent!)!] : 0;
+      const rB = isFile.get(n.id)      ? data.sizes[data.index.get(n.id)!]      : 0;
       for (let j = 0; j < 4; j++) {
         const v = i * 4 + j;
         eStart.set([a.x, a.y, a.z], v * 3);
