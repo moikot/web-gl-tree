@@ -45,11 +45,13 @@ export const FRAG = /* glsl */`
       lit = vColor;
 
     } else {
+      // ldir = normalize(0.6, 0.8, 0.8), half = normalize(ldir + vec3(0,0,1))
+      const vec3 ldir = vec3(0.4685, 0.6247, 0.6247);
+      const vec3 hdir = vec3(0.2599, 0.3466, 0.9013);
       float normZ = sqrt(max(0.0, 1.0 - 4.0 * r));
       vec3  norm  = normalize(vec3(uv.x * 2.0, uv.y * 2.0, normZ));
-      vec3  ldir  = normalize(vec3(0.6, 0.8, 0.8));
       float diff  = max(dot(norm, ldir), 0.0);
-      float spec  = pow(max(dot(normalize(ldir + vec3(0,0,1)), norm), 0.0), 32.0) * 0.4;
+      float spec  = pow(max(dot(hdir, norm), 0.0), 32.0) * 0.4;
       lit = vColor * (0.25 + diff) + vec3(spec);
     }
 
