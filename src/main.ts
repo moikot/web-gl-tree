@@ -13,9 +13,7 @@ const infoEl  = document.getElementById('info')!;
 const data   = buildSceneData();
 const viewer = new Viewer(canvas);
 
-// projectionMatrix[2][2] and [3][2] — constants for near=0.5, far=500
-const proj   = viewer.camera.projectionMatrix.elements;
-const nodeRend  = new NodeRenderer(viewer.scene, data, proj[10], proj[14]);
+const nodeRend  = new NodeRenderer(viewer.scene, data);
 const edgeRend  = new EdgeRenderer(viewer.scene, data);
 const selection = new Selection();
 const animator  = new AlphaAnimator(

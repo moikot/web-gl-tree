@@ -10,7 +10,7 @@ export class NodeRenderer {
   private readonly ghostMesh:   THREE.Points;
   private readonly focusedMesh: THREE.Points;
 
-  constructor(scene: THREE.Scene, data: SceneData, projA: number, projB: number) {
+  constructor(scene: THREE.Scene, data: SceneData) {
     const N = NODES.length;
 
     const posArr = new Float32Array(N * 3);
@@ -39,19 +39,16 @@ export class NodeRenderer {
     this.geo.setAttribute('aAlpha',   this.alphaAttr);
     this.geo.setAttribute('aFocused', this.focusedAttr);
 
-    this.ghostMesh   = new THREE.Points(this.geo, this.makeMat(0, false, false, projA, projB));
+    this.ghostMesh   = new THREE.Points(this.geo, this.makeMat(0, false, false));
     this.ghostMesh.renderOrder = 0;
     scene.add(this.ghostMesh);
 
-    this.focusedMesh = new THREE.Points(this.geo, this.makeMat(1, true, true, projA, projB));
+    this.focusedMesh = new THREE.Points(this.geo, this.makeMat(1, true, true));
     this.focusedMesh.renderOrder = 1;
     scene.add(this.focusedMesh);
   }
 
-  private makeMat(
-    pass: number, depthWrite: boolean, depthTest: boolean,
-    projA: number, projB: number,
-  ): THREE.ShaderMaterial {
+  private makeMat(pass: number, depthWrite: boolean, depthTest: boolean): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
       vertexShader:   VERT,
       fragmentShader: FRAG,
@@ -59,8 +56,6 @@ export class NodeRenderer {
         uPixelRatio: { value: devicePixelRatio },
         uViewportH:  { value: window.innerHeight },
         uPass:       { value: pass },
-        uProjA:      { value: projA },
-        uProjB:      { value: projB },
       },
       transparent: true,
       depthWrite,
