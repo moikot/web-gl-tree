@@ -51,7 +51,9 @@ export const FRAG = /* glsl */`
       float normZ = sqrt(max(0.0, 1.0 - 4.0 * r));
       vec3  norm  = normalize(vec3(uv.x * 2.0, uv.y * 2.0, normZ));
       float diff  = max(dot(norm, ldir), 0.0);
-      float spec  = pow(max(dot(hdir, norm), 0.0), 32.0) * 0.4;
+      float s = max(dot(hdir, norm), 0.0);
+      s = s * s; s = s * s; s = s * s; s = s * s; s = s * s; // s^32
+      float spec = s * 0.4;
       lit = vColor * (0.25 + diff) + vec3(spec);
     }
 
