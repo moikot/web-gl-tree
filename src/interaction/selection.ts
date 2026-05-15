@@ -22,7 +22,7 @@ export class Selection {
   // One alpha per edge segment (parent→child). Focused when both endpoints are in the focus set.
   getEdgeAlphas(): Float32Array {
     const focus = this.selectedId ? buildFocusSet(this.selectedId) : null;
-    const segments = NODES.filter(n => n.parent !== null);
+    const segments = NODES.filter(n => n.parent !== null && !n.isFile);
     const alphas = new Float32Array(segments.length);
     for (let i = 0; i < segments.length; i++) {
       const n = segments[i];
